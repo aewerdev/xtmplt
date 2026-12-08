@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tml title="Идея алгоритма">
+  <head>
+    <style src="site.css"/>
+    <var name="hint" value="0"/>
+
+    <!-- Точка бежит по пути s → u → v и обратно -->
+    <animation id="runner" duration="3s" loop="infinite" autoplay="true">
+      <track target="#dot" prop="cx" easing="in-out-sine">
+        <key at="0%" value="8"/><key at="45%" value="46"/><key at="100%" value="92"/>
+      </track>
+      <track target="#dot" prop="cy" easing="in-out-sine">
+        <key at="0%" value="32"/><key at="45%" value="6"/><key at="100%" value="32"/>
+      </track>
+      <track target="#dot" prop="color">
+        <key at="0%" value="#78dce8"/><key at="45%" value="#ffd866"/><key at="100%" value="#50fa7b"/>
+      </track>
+    </animation>
+
+    <!-- Перезапуск «волны», когда она дошла до конца -->
+    <timer every="2s" if="w.playing == 0" do="send #w play"/>
+
+    <key code="right" do="goto demo.tml"/>
+  </head>
+  <include src="_nav.tml"/>
+
+  <body>
+    <h1>◇ Идея алгоритма</h1>
+
+    <h2>Задача</h2>
+    <p class="lead">Дан граф: вершины соединены рёбрами, у каждого ребра есть <b>неотрицательный вес</b> —
+    длина дороги, задержка канала, стоимость хода. Нужно найти <b class="gold">кратчайшие расстояния</b>
+    от вершины-источника <b>s</b> до всех остальных и сами пути.</p>
+
+    <row gap="2" wrap-below="30">
+      <box class="panel" title="Жадная «волна»" width="55%">
+        <graph id="w" algo="dijkstra" source="A" target="F" height="13" mode="half" speed="4" autoplay="true">
+          <include src="_graph.tml"/>
+        </graph>
+        <p align="center" class="muted">вершины фиксируются строго по возрастанию расстояния</p>
+      </box>
+      <box class="panel" title="Интуиция">
+        <p>Представьте, что из <b>s</b> одновременно во все стороны растекается вода с постоянной
+        скоростью. Вершины «намокают» в порядке удаления от источника — ровно в этом порядке их
+        и фиксирует алгоритм.</p>
+        <p>Каждый раз мы берём <b class="gold">ближайшую ещё не зафиксированную</b> вершину:
+        до неё уже нельзя добраться короче, ведь все обходные пути идут через вершины, которые
+        дальше.</p>
+      </box>
+    </row>
+
+    <h2>Релаксация ребра</h2>
+    <row gap="2" wrap-below="30">
+      <box class="panel" title="dist[v] ← min(dist[v], dist[u] + w)" width="55%">
+        <canvas mode="braille" rows="10" viewbox="0 0 100 40">
+          <line x1="8" y1="32" x2="46" y2="6" color="#78dce8"/>
+          <line x1="46" y1="6" x2="92" y2="32" color="#ffd866"/>
+          <line x1="8" y1="34" x2="92" y2="34" color="#ff6188"/>
+          <circle cx="8" cy="32" r="2.5" fill="true" color="#78dce8"/>
+          <circle cx="46" cy="6" r="2.5" fill="true" color="#ffd866"/>
+          <circle cx="92" cy="32" r="2.5" fill="true" color="#50fa7b"/>
+          <circle id="dot" cx="8" cy="32" r="1.5" fill="true" color="#ffffff"/>
+          <text x="2" y="24" color="#78dce8">s</text>
+          <text x="40" y="1" color="#ffd866">u: dist=5</text>
+          <text x="86" y="24" color="#50fa7b">v</text>
+          <text x="16" y="16" color="#78dce8">5</text>
+          <text x="74" y="16" color="#ffd866">w = 2</text>
+          <text x="34" y="37" color="#ff6188">старый путь: dist[v] = 9</text>
+        </canvas>
+      </box>
+      <box class="panel" title="Что это значит">
+        <p>Если путь до <b>u</b> плюс ребро <b>u → v</b> короче, чем лучший известный путь до
+        <b>v</b>, — обновляем <tt>dist[v]</tt> и запоминаем <tt>prev[v] = u</tt>.</p>
+        <p>На рисунке: 5 + 2 = <b class="green">7 &lt; 9</b>, значит путь через <b>u</b> выгоднее.</p>
+        <p><button class="btn2" on-click="toggle hint">{{ hint == 1 ? 'Скрыть' : 'Показать' }} подсказку</button></p>
+        <p if="hint == 1" class="gold">Массив prev хранит дерево кратчайших путей: пройдя по prev от цели
+        к источнику, получим сам маршрут.</p>
+      </box>
+    </row>
+
+    <h2>Алгоритм по шагам</h2>
+    <ol>
+      <li><b>Инициализация.</b> dist[s] = 0, для остальных ∞. В очередь с приоритетом кладём (0, s).</li>
+      <li><b>Извлечение минимума.</b> Достаём пару (d, u) с наименьшим d. Если d &gt; dist[u] — запись устарела, пропускаем.</li>
+      <li><b>Фиксация.</b> dist[u] окончательно — короче путь не найти.</li>
+      <li><b>Релаксация.</b> Для каждого ребра u → v с весом w пробуем улучшить dist[v] = dist[u] + w и кладём новую пару в очередь.</li>
+      <li><b>Повтор</b>, пока очередь не опустеет.</li>
+    </ol>
+
+    <warn title="Важное ограничение">
+      <p>Веса должны быть <b>неотрицательными</b>. С отрицательным ребром «зафиксированная» вершина может
+      позже оказаться достижимой короче, и инвариант ломается — см. страницу «Сложность и границы».</p>
+    </warn>
+
+    <p align="center" class="next"><button on-click="goto index.tml">← Введение</button> <button on-click="goto demo.tml">Интерактивная демо →</button></p>
+  </body>
+</tml>

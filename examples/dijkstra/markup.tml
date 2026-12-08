@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tml title="Как сделан этот сайт" on-load="play type">
+  <head>
+    <style src="site.css"/>
+    <var name="count" value="0"/>
+    <var name="open" value="0"/>
+
+    <animation id="type" duration="3s">
+      <track target="#typed" prop="reveal" from="0" to="1"/>
+    </animation>
+    <animation id="swing" duration="1.2s" loop="infinite" direction="alternate" autoplay="true">
+      <track target="#swing" prop="dx" from="0" to="8" easing="in-out-cubic"/>
+      <track target="#swing" prop="fg" from="#78dce8" to="#ff79c6"/>
+    </animation>
+    <animation id="bounce" duration="1s" loop="infinite" autoplay="true">
+      <track target="#ball" prop="dy" easing="out-bounce">
+        <key at="0%" value="-3"/><key at="100%" value="0"/>
+      </track>
+    </animation>
+  </head>
+  <include src="_nav.tml"/>
+
+  <body>
+    <h1>✎ Как сделан этот сайт</h1>
+    <p id="typed" class="lead" reveal="0">Каждая страница — файл .tml в XML-синтаксисе. Движок на Rust раскладывает её
+    в сетку символов, анимирует и рисует в терминале, а кнопка «Open in HTML» поднимает
+    локальный HTTP-сервер, где та же сетка рисуется на canvas в браузере.</p>
+
+    <h2>Фрагмент разметки этой презентации</h2>
+    <code lang="tml" title="demo.tml (сокращённо)"><![CDATA[
+<tml title="Интерактивная демонстрация">
+  <head>
+    <style src="site.css"/>
+    <key code="right,n" do="send #g next"/>
+    <key code="space"   do="send #g toggle"/>
+  </head>
+  <include src="_nav.tml"/>
+  <body>
+    <row gap="2">
+      <box class="panel" title="Граф" width="58%">
+        <graph id="g" algo="dijkstra" source="A" target="F" height="17">
+          <include src="_graph.tml"/>
+        </graph>
+        <button on-click="send #g next">Вперёд ▶</button>
+      </box>
+      <box class="panel" title="Состояние">
+        <p>{{g.msg}}</p>
+        <progress value="{{g.step}}" max="{{g.steps}}"/>
+      </box>
+    </row>
+    <code lang="rust" bind="g.phase" marks="pick:15; update:19-24">...</code>
+  </body>
+</tml>
+]]></code>
+
+    <h2>Пиксельный арт: один рисунок — четыре режима</h2>
+    <row gap="1" wrap-below="18">
+      <box class="panel" title="full 1×1">
+        <art mode="full" align="center" palette="a=#78dce8 b=#ab9df2 c=#ffd866 d=#ff79c6">
+          ..aaaa..
+          .abbbba.
+          abccccba
+          abcddcba
+          abcddcba
+          abccccba
+          .abbbba.
+          ..aaaa..
+        </art>
+      </box>
+      <box class="panel" title="half 1×2">
+        <art mode="half" align="center" scale="2" palette="a=#78dce8 b=#ab9df2 c=#ffd866 d=#ff79c6">
+          ..aaaa..
+          .abbbba.
+          abccccba
+          abcddcba
+          abcddcba
+          abccccba
+          .abbbba.
+          ..aaaa..
+        </art>
+      </box>
+      <box class="panel" title="quarter 2×2">
+        <art mode="quarter" align="center" scale="2" palette="a=#78dce8 b=#ab9df2 c=#ffd866 d=#ff79c6">
+          ..aaaa..
+          .abbbba.
+          abccccba
+          abcddcba
+          abcddcba
+          abccccba
+          .abbbba.
+          ..aaaa..
+        </art>
+      </box>
+      <box class="panel" title="braille 2×4">
+        <art mode="braille" align="center" scale="2" palette="a=#78dce8 b=#ab9df2 c=#ffd866 d=#ff79c6">
+          ..aaaa..
+          .abbbba.
+          abccccba
+          abcddcba
+          abcddcba
+          abccccba
+          .abbbba.
+          ..aaaa..
+        </art>
+      </box>
+    </row>
+
+    <h2>Анимации</h2>
+    <row gap="2" wrap-below="24">
+      <box class="panel" title="Спрайт: 4 кадра">
+        <sprite mode="half" fps="6" align="center" scale="2" palette="y=#ffd866 o=#c98a1e w=#fff6d0">
+          <frame>
+            ..oooo..
+            .oyyyyo.
+            oyywyyyo
+            oyywyyyo
+            oyywyyyo
+            oyyyyyyo
+            .oyyyyo.
+            ..oooo..
+          </frame>
+          <frame>
+            ...ooo..
+            ..oyyyo.
+            ..owyyo.
+            ..owyyo.
+            ..owyyo.
+            ..oyyyo.
+            ..oyyyo.
+            ...ooo..
+          </frame>
+          <frame>
+            ....o...
+            ...oo...
+            ...oo...
+            ...oo...
+            ...oo...
+            ...oo...
+            ...oo...
+            ....o...
+          </frame>
+          <frame>
+            ..ooo...
+            .oyyyo..
+            .oyywo..
+            .oyywo..
+            .oyywo..
+            .oyyyo..
+            .oyyyo..
+            ..ooo...
+          </frame>
+        </sprite>
+      </box>
+      <box class="panel" title="Дорожки ключевых кадров">
+        <p id="swing">◆ dx + цвет</p>
+        <space h="2"/>
+        <art id="ball" mode="half" align="center" palette="r=#ff6188 w=#ffffff">
+          .rrr.
+          rwrrr
+          rrrrr
+          .rrr.
+        </art>
+        <p align="center" class="muted">out-bounce</p>
+      </box>
+      <box class="panel" title="Пиксельный шрифт">
+        <bigtext mode="half" shimmer="true" align="center">TML</bigtext>
+        <bigtext mode="quarter" from="#50fa7b" to="#78dce8" align="center">ГРАФ</bigtext>
+      </box>
+    </row>
+
+    <h2>Процедурные эффекты &lt;fx&gt;</h2>
+    <row gap="1" wrap-below="14">
+      <box class="panel" title="fire"><fx kind="fire" mode="half" height="6"/></box>
+      <box class="panel" title="stars"><fx kind="stars" mode="braille" height="6"/></box>
+      <box class="panel" title="matrix"><fx kind="matrix" height="6"/></box>
+      <box class="panel" title="wave"><fx kind="wave" mode="quarter" height="6" from="#78dce8" to="#ab9df2"/></box>
+      <box class="panel" title="plasma"><fx kind="plasma" mode="half" height="6"/></box>
+    </row>
+
+    <h2>Взаимосвязь элементов</h2>
+    <row gap="2" wrap-below="30">
+      <box class="panel" title="Переменные и выражения">
+        <p>Счётчик: <b class="gold">{{count}}</b>  {{ count >= 5 ? '— уже много!' : '' }}</p>
+        <p>
+          <button on-click="dec count">−1</button>
+          <button on-click="inc count">+1</button>
+          <button class="btn2" on-click="set count = count * 2">×2</button>
+          <button class="btn4" on-click="set count = 0; toast 'Сброшено'">сброс</button>
+        </p>
+        <progress value="{{count}}" max="10" label="{{count}}/10" color="#ffd866"/>
+      </box>
+      <box class="panel" title="Показ, скрытие, классы">
+        <p><button class="btn3" on-click="toggle open">{{ open == 1 ? '▾ Свернуть' : '▸ Развернуть' }}</button></p>
+        <p if="open == 1">Этот абзац виден, пока <tt>open == 1</tt>. Условие задаётся атрибутом <tt>if</tt>.</p>
+        <p><button on-click="toggleclass #lbl gold">Переключить класс .gold</button></p>
+        <p id="lbl">Подпись меняет стиль от класса.</p>
+        <p><button class="btn2" on-click="restart type">↻ Перепечатать вступление</button></p>
+      </box>
+    </row>
+
+    <note title="Документация">
+      <p>Полное описание языка TML, анимаций, арта и HTTP-зеркала — в файле <tt>docs/TML.md</tt> репозитория.</p>
+    </note>
+    <p align="center" class="next"><button on-click="goto complexity.tml">← Сложность</button> <button on-click="goto index.tml">В начало ⌂</button></p>
+  </body>
+</tml>

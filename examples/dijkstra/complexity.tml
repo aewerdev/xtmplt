@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tml title="Сложность и границы применимости" on-load="play bars">
+  <head>
+    <style src="site.css"/>
+    <!-- Анимация роста столбцов: дорожки меняют атрибут value у <progress> -->
+    <animation id="bars" duration="2.5s" easing="out-cubic">
+      <track target="#b1" prop="value" from="0" to="100"/>
+      <track target="#b2" prop="value" from="0" to="2.1"/>
+      <track target="#b3" prop="value" from="0" to="1.3"/>
+    </animation>
+  </head>
+  <include src="_nav.tml"/>
+
+  <body>
+    <h1>∑ Сложность и границы применимости</h1>
+
+    <h2>Время работы</h2>
+    <p class="lead">V — число вершин, E — число рёбер. Всё решает структура данных для очереди с приоритетом:</p>
+    <table grid="round">
+      <tr><th>Очередь</th><th>Извлечь min</th><th>Уменьшить ключ</th><th>Итого</th><th>Когда выбирать</th></tr>
+      <tr><td>Массив / линейный поиск</td><td>O(V)</td><td>O(1)</td><td class="gold">O(V²)</td><td>плотные графы, E ≈ V²</td></tr>
+      <tr><td>Двоичная куча (наш код)</td><td>O(log V)</td><td>O(log V)*</td><td class="green">O((V+E) log V)</td><td>разреженные графы — почти всегда</td></tr>
+      <tr><td>Фибоначчиева куча</td><td>O(log V)</td><td>O(1) аморт.</td><td class="purple">O(E + V log V)</td><td>теоретический оптимум</td></tr>
+    </table>
+    <p class="muted">* в «ленивой» версии ключ не уменьшается — кладётся новая пара, поэтому в куче до E элементов.</p>
+
+    <box class="panel" title="Относительное время на сети дорог: V = 10⁶, E ≈ 2.5·10⁶ (масштаб условный)">
+      <row gap="1">
+        <p width="22">Массив, O(V²)</p>
+        <progress id="b1" value="0" max="100" color="#ff6188" label="≈ 10¹² операций"/>
+      </row>
+      <row gap="1">
+        <p width="22">Двоичная куча</p>
+        <progress id="b2" value="0" max="100" color="#50fa7b" label="≈ 7·10⁷"/>
+      </row>
+      <row gap="1">
+        <p width="22">Фибоначчиева куча</p>
+        <progress id="b3" value="0" max="100" color="#ab9df2" label="≈ 2·10⁷"/>
+      </row>
+      <p align="right"><button class="btn2" on-click="restart bars">↻ Повторить анимацию</button></p>
+    </box>
+    <p>Память: <b>O(V + E)</b> на граф и массивы dist/prev.</p>
+
+    <h2>Отрицательные веса ломают алгоритм</h2>
+    <row gap="2" wrap-below="30">
+      <box class="panel" title="Контрпример (ориентированный граф)" width="45%">
+        <graph id="neg" directed="true" height="9" mode="quarter">
+          <vertex name="A" x="0" y="50"/>
+          <vertex name="B" x="50" y="0"/>
+          <vertex name="C" x="100" y="100"/>
+          <edge from="A" to="B" w="2"/>
+          <edge from="A" to="C" w="5"/>
+          <edge from="C" to="B" w="-4"/>
+        </graph>
+      </box>
+      <box class="panel" title="Что пойдёт не так">
+        <p>Дейкстра извлечёт <b>B</b> с dist = 2 и зафиксирует его. Позже найдётся путь
+        A → C → B длиной 5 − 4 = <b class="pink">1</b>, но B уже «закрыта».</p>
+        <p>Для отрицательных весов используйте <b>Беллмана — Форда</b> (O(V·E)) или
+        потенциалы Джонсона.</p>
+      </box>
+    </row>
+
+    <h2>Родственные алгоритмы</h2>
+    <table grid="single">
+      <tr><th>Алгоритм</th><th>Веса</th><th>Сложность</th><th>Идея</th></tr>
+      <tr><td>BFS</td><td>все равны 1</td><td>O(V + E)</td><td>обычная очередь вместо кучи</td></tr>
+      <tr><td>0-1 BFS</td><td>0 или 1</td><td>O(V + E)</td><td>дек: вес 0 — в начало, 1 — в конец</td></tr>
+      <tr><td>Дейкстра</td><td>≥ 0</td><td>O((V+E) log V)</td><td>жадно фиксируем ближайшую вершину</td></tr>
+      <tr><td>A*</td><td>≥ 0</td><td>зависит от h</td><td>Дейкстра + эвристика расстояния до цели</td></tr>
+      <tr><td>Беллман — Форд</td><td>любые</td><td>O(V·E)</td><td>V−1 раз релаксируем все рёбра</td></tr>
+      <tr><td>Флойд — Уоршелл</td><td>любые</td><td>O(V³)</td><td>все пары, динамика по промежуточным</td></tr>
+    </table>
+
+    <p align="center" class="next"><button on-click="goto code.tml">← Код</button> <button on-click="goto markup.tml">Как сделан сайт →</button></p>
+  </body>
+</tml>

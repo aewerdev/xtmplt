@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tml title="Интерактивная демонстрация">
+  <head>
+    <style src="site.css"/>
+    <style>
+      .ph-init   { fg: #14161f; bg: #78dce8; bold: true; }
+      .ph-pick   { fg: #14161f; bg: #ffd866; bold: true; }
+      .ph-update { fg: #14161f; bg: #50fa7b; bold: true; }
+      .ph-keep   { fg: #14161f; bg: #ff6188; bold: true; }
+      .ph-skip   { fg: #14161f; bg: #a0a4b8; bold: true; }
+      .ph-done   { fg: #14161f; bg: #ff79c6; bold: true; }
+      .msg { fg: #e8e9f0; }
+      .st-cur   { bg: #4a4220; }
+      .st-done  { fg: #50fa7b; }
+      .st-queue { fg: #ab9df2; }
+      .st-idle  { fg: #6c7086; }
+    </style>
+
+    <!-- Горячие клавиши страницы -->
+    <key code="right,n,l" do="send #g next"/>
+    <key code="left,p,h"  do="send #g prev"/>
+    <key code="space"     do="send #g toggle"/>
+    <key code="r"         do="send #g first"/>
+    <key code="e"         do="send #g last"/>
+    <key code="+,="       do="send #g faster"/>
+    <key code="-"         do="send #g slower"/>
+    <key code="x"         do="send #g random; toast 'Случайные веса рёбер'"/>
+    <key code="z"         do="send #g reset; toast 'Исходные веса восстановлены'"/>
+
+  </head>
+  <include src="_nav.tml"/>
+
+  <body>
+    <h1>▶ Интерактивная демонстрация</h1>
+    <p class="lead">Шагайте по алгоритму кнопками или клавишами <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd> — автопроигрывание.
+    <b>Щёлкните по вершине</b>, чтобы сделать её источником. <kbd>x</kbd> — случайные веса, <kbd>z</kbd> — вернуть исходные.</p>
+
+    <row gap="2" wrap-below="34">
+      <box class="panel" title="Граф" width="58%" title-fg="#78dce8">
+        <graph id="g" algo="dijkstra" source="A" target="F" height="17" mode="quarter" speed="1.2">
+          <include src="_graph.tml"/>
+        </graph>
+        <p align="center">
+          <c fg="#5a6080">●</c> не достигнута  <c fg="#ab9df2">●</c> в очереди  <c fg="#ffd866">●</c> текущая  <c fg="#50fa7b">●</c> зафиксирована  <c fg="#ff79c6">◯</c> цель
+        </p>
+        <include src="_controls.tml"/>
+      </box>
+
+      <box class="panel" title="Состояние" title-fg="#ffd866">
+        <p>
+          <span id="phase" classif="ph-init: g.phase == 'init'; ph-pick: g.phase == 'pick'; ph-update: g.phase == 'update'; ph-keep: g.phase == 'keep'; ph-skip: g.phase == 'skip'; ph-done: g.phase == 'done'">&#160;{{ g.phase == 'init' ? 'ИНИЦИАЛИЗАЦИЯ' : g.phase == 'pick' ? 'ИЗВЛЕЧЕНИЕ MIN' : g.phase == 'update' ? 'РЕЛАКСАЦИЯ: УЛУЧШЕНИЕ' : g.phase == 'keep' ? 'РЕЛАКСАЦИЯ: БЕЗ ИЗМЕНЕНИЙ' : g.phase == 'skip' ? 'УСТАРЕВШАЯ ЗАПИСЬ' : 'ГОТОВО' }}&#160;</span>
+        </p>
+        <p class="msg">{{g.msg}}</p>
+        <table grid="round" stretch="true">
+          <tr><th>Вершина</th><th>dist</th><th>prev</th><th>статус</th></tr>
+          <tr classif="st-cur: g.state.A == 'cur'"><td>A</td><td align="right" classif="st-done: g.done.A == 1; st-queue: g.state.A == 'queue'">{{g.dist.A}}</td><td>{{g.prev.A}}</td><td>{{ g.state.A == 'cur' ? '◆ текущая' : g.done.A == 1 ? '✓ готово' : g.state.A == 'queue' ? '… в очереди' : '·' }}</td></tr>
+          <tr classif="st-cur: g.state.B == 'cur'"><td>B</td><td align="right" classif="st-done: g.done.B == 1; st-queue: g.state.B == 'queue'">{{g.dist.B}}</td><td>{{g.prev.B}}</td><td>{{ g.state.B == 'cur' ? '◆ текущая' : g.done.B == 1 ? '✓ готово' : g.state.B == 'queue' ? '… в очереди' : '·' }}</td></tr>
+          <tr classif="st-cur: g.state.C == 'cur'"><td>C</td><td align="right" classif="st-done: g.done.C == 1; st-queue: g.state.C == 'queue'">{{g.dist.C}}</td><td>{{g.prev.C}}</td><td>{{ g.state.C == 'cur' ? '◆ текущая' : g.done.C == 1 ? '✓ готово' : g.state.C == 'queue' ? '… в очереди' : '·' }}</td></tr>
+          <tr classif="st-cur: g.state.D == 'cur'"><td>D</td><td align="right" classif="st-done: g.done.D == 1; st-queue: g.state.D == 'queue'">{{g.dist.D}}</td><td>{{g.prev.D}}</td><td>{{ g.state.D == 'cur' ? '◆ текущая' : g.done.D == 1 ? '✓ готово' : g.state.D == 'queue' ? '… в очереди' : '·' }}</td></tr>
+          <tr classif="st-cur: g.state.E == 'cur'"><td>E</td><td align="right" classif="st-done: g.done.E == 1; st-queue: g.state.E == 'queue'">{{g.dist.E}}</td><td>{{g.prev.E}}</td><td>{{ g.state.E == 'cur' ? '◆ текущая' : g.done.E == 1 ? '✓ готово' : g.state.E == 'queue' ? '… в очереди' : '·' }}</td></tr>
+          <tr classif="st-cur: g.state.F == 'cur'"><td>F</td><td align="right" classif="st-done: g.done.F == 1; st-queue: g.state.F == 'queue'">{{g.dist.F}}</td><td>{{g.prev.F}}</td><td>{{ g.state.F == 'cur' ? '◆ текущая' : g.done.F == 1 ? '✓ готово' : g.state.F == 'queue' ? '… в очереди' : '·' }}</td></tr>
+          <tr classif="st-cur: g.state.G == 'cur'"><td>G</td><td align="right" classif="st-done: g.done.G == 1; st-queue: g.state.G == 'queue'">{{g.dist.G}}</td><td>{{g.prev.G}}</td><td>{{ g.state.G == 'cur' ? '◆ текущая' : g.done.G == 1 ? '✓ готово' : g.state.G == 'queue' ? '… в очереди' : '·' }}</td></tr>
+        </table>
+        <p><b class="purple">Очередь (min-куча):</b> {{g.pq}}</p>
+        <p><b class="pink">Путь {{g.source}} → {{g.target}}:</b> {{g.path}} <dim>(dist = {{g.pathlen}})</dim></p>
+        <p class="muted">Цель:
+          <button class="btn4" on-click="send #g target A">A</button> <button class="btn4" on-click="send #g target B">B</button>
+          <button class="btn4" on-click="send #g target C">C</button> <button class="btn4" on-click="send #g target D">D</button>
+          <button class="btn4" on-click="send #g target E">E</button> <button class="btn4" on-click="send #g target F">F</button>
+          <button class="btn4" on-click="send #g target G">G</button>
+        </p>
+      </box>
+    </row>
+
+    <h2>Псевдокод — подсвечивается текущий шаг</h2>
+    <code lang="python" title="псевдокод" bind="g.phase" marks="init:2-4; pick:5-6,8; skip:6-7; update:9-13; keep:9-10; done:14"><![CDATA[
+function dijkstra(G, s):
+    dist[v] ← ∞ для всех v;   prev[v] ← нет
+    dist[s] ← 0
+    pq.push((0, s))                       # min-куча пар (расстояние, вершина)
+    while pq не пуста:
+        (d, u) ← pq.pop_min()
+        if d > dist[u]: continue          # устаревшая запись — пропуск
+        # u зафиксирована: dist[u] окончательно
+        for (v, w) in G[u]:
+            if dist[u] + w < dist[v]:     # релаксация ребра u → v
+                dist[v] ← dist[u] + w
+                prev[v] ← u
+                pq.push((dist[v], v))
+    return dist, prev
+]]></code>
+
+    <note title="Почему это работает">
+      <p>Когда вершина <b>u</b> извлекается из очереди с минимальным <b>d</b>, все остальные вершины в
+      очереди имеют расстояние ≥ d. Веса неотрицательны, поэтому любой обходной путь к <b>u</b> через
+      них будет не короче. Значит, <b class="green">dist[u] окончательно</b> — это и есть инвариант алгоритма.</p>
+    </note>
+    <p align="center" class="next"><button on-click="goto idea.tml">← Идея</button> <button on-click="goto code.tml">Код на трёх языках →</button></p>
+  </body>
+</tml>
