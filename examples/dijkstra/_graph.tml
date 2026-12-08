@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Граф примера. Координаты вершин — в процентах области виджета. -->
+<fragment>
+  <vertex name="A" x="0"   y="50"/>
+  <vertex name="B" x="28"  y="0"/>
+  <vertex name="C" x="28"  y="100"/>
+  <vertex name="D" x="52"  y="50"/>
+  <vertex name="E" x="76"  y="100"/>
+  <vertex name="F" x="100" y="50"/>
+  <vertex name="G" x="76"  y="0"/>
+  <edge from="A" to="B" w="4"/>
+  <edge from="A" to="C" w="2"/>
+  <edge from="C" to="B" w="1"/>
+  <edge from="B" to="D" w="5"/>
+  <edge from="C" to="D" w="8"/>
+  <edge from="C" to="E" w="10"/>
+  <edge from="D" to="E" w="2"/>
+  <edge from="D" to="F" w="6"/>
+  <edge from="E" to="F" w="3"/>
+  <edge from="B" to="G" w="7"/>
+  <edge from="G" to="F" w="2"/>
+</fragment>

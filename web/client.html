@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>TML</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #14161f; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; cursor: default; outline: none; }
+  #status { position: fixed; right: 8px; bottom: 4px; font: 12px monospace; color: #6c7086; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" tabindex="0"></canvas></div>
+<div id="status"></div>
+<script>
+// Клиент TML: принимает кадры (прогоны ячеек) по SSE и рисует их на canvas
+// точно так же, как терминал: та же сетка, те же символы и цвета.
+(() => {
+  const FONT_SIZE = 16;
+  const FONT = '"JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace';
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const status = document.getElementById('status');
+  const dpr = window.devicePixelRatio || 1;
+  ctx.font = `${FONT_SIZE}px ${FONT}`;
+  const CW = Math.round(ctx.measureText('M').width * 100) / 100;
+  const CH = Math.round(FONT_SIZE * 1.25);
+
+  let W = 0, H = 0;
+  let chars = [], fgs = [], bgs = [], attrs = [];
+  const params = new URLSearchParams(location.search);
+  const page = params.get('page') || 'index.tml';
+  const sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+  function gridSize() {
+    return [Math.max(20, Math.floor(innerWidth / CW)), Math.max(8, Math.floor(innerHeight / CH))];
+  }
+
+  function resizeCanvas(w, h) {
+    W = w; H = h;
+    chars = new Array(w * h).fill(' ');
+    fgs = new Array(w * h).fill(0xd4d7e0);
+    bgs = new Array(w * h).fill(0x14161f);
+    attrs = new Array(w * h).fill(0);
+    cv.width = Math.ceil(w * CW * dpr);
+    cv.height = Math.ceil(h * CH * dpr);
+    cv.style.width = (w * CW) + 'px';
+    cv.style.height = (h * CH) + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  const hex = v => '#' + v.toString(16).padStart(6, '0');
+
+  // --- процедурная отрисовка псевдографики -------------------------------
+  // рамки: [вверх, вправо, вниз, влево], 1 — тонкая, 2 — жирная, 3 — двойная
+  const BOX = {
+    '─':[0,1,0,1],'│':[1,0,1,0],'┌':[0,1,1,0],'┐':[0,0,1,1],'└':[1,1,0,0],'┘':[1,0,0,1],
+    '├':[1,1,1,0],'┤':[1,0,1,1],'┬':[0,1,1,1],'┴':[1,1,0,1],'┼':[1,1,1,1],
+    '━':[0,2,0,2],'┃':[2,0,2,0],'┏':[0,2,2,0],'┓':[0,0,2,2],'┗':[2,2,0,0],'┛':[2,0,0,2],
+    '┣':[2,2,2,0],'┫':[2,0,2,2],'┳':[0,2,2,2],'┻':[2,2,0,2],'╋':[2,2,2,2],
+    '═':[0,3,0,3],'║':[3,0,3,0],'╔':[0,3,3,0],'╗':[0,0,3,3],'╚':[3,3,0,0],'╝':[3,0,0,3],
+    '╠':[3,3,3,0],'╣':[3,0,3,3],'╦':[0,3,3,3],'╩':[3,3,0,3],'╬':[3,3,3,3],
+  };
+  const ROUND = { '╭':[0,1,1,0], '╮':[0,0,1,1], '╰':[1,1,0,0], '╯':[1,0,0,1] };
+  // квадранты: TL=1, TR=2, BL=4, BR=8
+  const QUAD = { '▘':1,'▝':2,'▀':3,'▖':4,'▌':5,'▞':6,'▛':7,'▗':8,'▚':9,'▐':10,'▜':11,'▄':12,'▙':13,'▟':14,'█':15 };
+  const LEFT8 = { '▏':1,'▎':2,'▍':3,'▋':5,'▊':6,'▉':7 };
+  const LOW8 = { '▁':1,'▂':2,'▃':3,'▅':5,'▆':6,'▇':7 };
+
+  function drawBox(spec, x, y, CW, CH, color) {
+    const cx = Math.round(x + CW / 2), cy = Math.round(y + CH / 2);
+    const t = Math.max(1, Math.round(CW / 9));
+    ctx.fillStyle = color;
+    const seg = (dir, kind) => {
+      if (!kind) return;
+      const w = kind === 2 ? t * 2 : t;
+      const offs = kind === 3 ? [-t * 1.5, t * 1.5] : [0];
+      for (const o of offs) {
+        if (dir === 0) ctx.fillRect(cx - w / 2 + o, y, w, cy - y + w / 2);
+        if (dir === 2) ctx.fillRect(cx - w / 2 + o, cy - w / 2, w, y + CH - cy + w / 2);
+        if (dir === 1) ctx.fillRect(cx - w / 2, cy - w / 2 + o, x + CW - cx + w / 2, w);
+        if (dir === 3) ctx.fillRect(x, cy - w / 2 + o, cx - x + w / 2, w);
+      }
+    };
+    for (let d = 0; d < 4; d++) seg(d, spec[d]);
+  }
+
+  function drawRound(ch, x, y, CW, CH, color) {
+    const cx = Math.round(x + CW / 2), cy = Math.round(y + CH / 2);
+    const t = Math.max(1, Math.round(CW / 9));
+    const r = Math.min(CW, CH) / 2;
+    ctx.strokeStyle = color; ctx.lineWidth = t;
+    ctx.beginPath();
+    if (ch === '╭') { ctx.moveTo(cx, y + CH); ctx.lineTo(cx, cy + r); ctx.arcTo(cx, cy, cx + r, cy, r); ctx.lineTo(x + CW, cy); }
+    if (ch === '╮') { ctx.moveTo(cx, y + CH); ctx.lineTo(cx, cy + r); ctx.arcTo(cx, cy, cx - r, cy, r); ctx.lineTo(x, cy); }
+    if (ch === '╰') { ctx.moveTo(cx, y); ctx.lineTo(cx, cy - r); ctx.arcTo(cx, cy, cx + r, cy, r); ctx.lineTo(x + CW, cy); }
+    if (ch === '╯') { ctx.moveTo(cx, y); ctx.lineTo(cx, cy - r); ctx.arcTo(cx, cy, cx - r, cy, r); ctx.lineTo(x, cy); }
+    ctx.stroke();
+  }
+
+  function drawSpecial(ch, x, y, CW, CH, color) {
+    if (ch in QUAD) {
+      const m = QUAD[ch], hw = Math.round(CW / 2), hh = Math.round(CH / 2);
+      ctx.fillStyle = color;
+      if (m & 1) ctx.fillRect(x, y, hw, hh);
+      if (m & 2) ctx.fillRect(x + hw, y, CW - hw, hh);
+      if (m & 4) ctx.fillRect(x, y + hh, hw, CH - hh);
+      if (m & 8) ctx.fillRect(x + hw, y + hh, CW - hw, CH - hh);
+      return true;
+    }
+    if (ch in LEFT8) { ctx.fillStyle = color; ctx.fillRect(x, y, Math.round(CW * LEFT8[ch] / 8), CH); return true; }
+    if (ch in LOW8) { ctx.fillStyle = color; const h = CH * LOW8[ch] / 8; ctx.fillRect(x, y + CH - h, CW, h); return true; }
+    if (ch === '▔') { ctx.fillStyle = color; ctx.fillRect(x, y, CW, CH / 8); return true; }
+    if (ch in BOX) { drawBox(BOX[ch], x, y, CW, CH, color); return true; }
+    if (ch in ROUND) { drawRound(ch, x, y, CW, CH, color); return true; }
+    const code = ch.codePointAt(0);
+    if (code >= 0x2800 && code <= 0x28ff) {
+      const bits = code - 0x2800;
+      const map = [[0, 0, 0x01], [0, 1, 0x02], [0, 2, 0x04], [1, 0, 0x08], [1, 1, 0x10], [1, 2, 0x20], [0, 3, 0x40], [1, 3, 0x80]];
+      ctx.fillStyle = color;
+      const dw = CW / 2, dh = CH / 4, r = Math.max(1, Math.min(dw, dh) * 0.32);
+      for (const [dx, dy, b] of map) {
+        if (bits & b) {
+          ctx.beginPath();
+          ctx.arc(x + dw * dx + dw / 2, y + dh * dy + dh / 2, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function drawCell(i) {
+    const col = i % W, row = Math.floor(i / W);
+    const ch = chars[i];
+    if (ch === '\u0000') return; // вторая половина широкого символа
+    const wide = i + 1 < chars.length && chars[i + 1] === '\u0000' && (i + 1) % W !== 0;
+    // целочисленные границы ячейки — без «швов» между блоками
+    const x = Math.round(col * CW), x1 = Math.round((col + (wide ? 2 : 1)) * CW);
+    const y = row * CH;
+    const cw = x1 - x;
+    const fg = fgs[i], a = attrs[i];
+    ctx.fillStyle = hex(bgs[i]);
+    ctx.fillRect(x, y, cw, CH);
+    if (ch === ' ') return;
+    const color = hex(fg);
+    ctx.save();
+    if (a & 8) ctx.globalAlpha = 0.55; // DIM
+    if (!drawSpecial(ch, x, y, cw, CH, color)) {
+      ctx.beginPath(); ctx.rect(x, y, cw, CH); ctx.clip();
+      ctx.font = `${a & 2 ? 'italic ' : ''}${a & 1 ? 'bold ' : ''}${FONT_SIZE}px ${FONT}`;
+      ctx.fillStyle = color;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ch, x, y + CH / 2 + 1);
+    }
+    ctx.fillStyle = color;
+    if (a & 4) ctx.fillRect(x, y + CH - 2, cw, 1);           // UNDERLINE
+    if (a & 16) ctx.fillRect(x, y + CH / 2, cw, 1);          // STRIKE
+    ctx.restore();
+  }
+
+  function applyFrame(m) {
+    if (m.full || m.w !== W || m.h !== H) resizeCanvas(m.w, m.h);
+    const dirty = new Set();
+    for (const [x, y, text, fg, bg, at] of m.r) {
+      let i = y * W + x;
+      for (const ch of Array.from(text)) {
+        chars[i] = ch; fgs[i] = fg; bgs[i] = bg; attrs[i] = at;
+        dirty.add(i);
+        if (ch === '\u0000' && i > 0) dirty.add(i - 1);
+        i++;
+      }
+    }
+    for (const i of dirty) drawCell(i);
+  }
+
+  // --- соединение ----------------------------------------------------------
+  let queue = [], sending = false;
+  function send(line) {
+    queue.push(line);
+    if (!sending) flush();
+  }
+  function flush() {
+    if (!queue.length) { sending = false; return; }
+    sending = true;
+    const body = queue.join('\n'); queue = [];
+    fetch('/input?sid=' + sid, { method: 'POST', body }).catch(() => {}).finally(flush);
+  }
+
+  function connect() {
+    const [cols, rows] = gridSize();
+    const url = `/events?sid=${sid}&page=${encodeURIComponent(page)}&cols=${cols}&rows=${rows}`;
+    const es = new EventSource(url);
+    es.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.t === 'f') applyFrame(m);
+      else if (m.t === 'nav') {
+        history.replaceState(null, '', '/?page=' + encodeURIComponent(m.page));
+        document.title = m.title + ' — TML';
+      } else if (m.t === 'open') window.open(m.url, '_blank');
+      status.textContent = '';
+    };
+    es.onerror = () => { status.textContent = 'нет связи с сервером TML…'; };
+  }
+
+  // --- ввод ----------------------------------------------------------------
+  const cellAt = e => {
+    const r = cv.getBoundingClientRect();
+    return [Math.floor((e.clientX - r.left) / CW), Math.floor((e.clientY - r.top) / CH)];
+  };
+  cv.addEventListener('mousedown', e => { cv.focus(); const [x, y] = cellAt(e); send(`c ${x} ${y}`); e.preventDefault(); });
+  let lastMove = '';
+  cv.addEventListener('mousemove', e => {
+    const [x, y] = cellAt(e); const k = `m ${x} ${y}`;
+    if (k !== lastMove) { lastMove = k; send(k); }
+  });
+  cv.addEventListener('wheel', e => { const [x, y] = cellAt(e); send(`w ${x} ${y} ${Math.sign(e.deltaY)}`); e.preventDefault(); }, { passive: false });
+  window.addEventListener('keydown', e => {
+    if (e.metaKey || (e.ctrlKey && ['r', 'l', 't', 'w'].includes(e.key))) return;
+    if (e.key.length > 1 && !/^(Tab|Enter|Escape|Arrow\w+|Page\w+|Home|End|Backspace|Delete|F\d+)$/.test(e.key)) return;
+    send(`k ${e.shiftKey ? 1 : 0} ${e.ctrlKey ? 1 : 0} ${e.key}`);
+    e.preventDefault();
+  });
+  let rt = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { const [c, r] = gridSize(); send(`r ${c} ${r}`); }, 100);
+  });
+
+  // отладка: содержимое ячейки сетки
+  window.tmlCell = (x, y) => { const i = y * W + x; return [chars[i], hex(fgs[i]), hex(bgs[i]), attrs[i]]; };
+  window.tmlGrid = () => [W, H, CW, CH];
+
+  const [c0, r0] = gridSize();
+  resizeCanvas(c0, r0);
+  document.fonts && document.fonts.ready.then(() => {});
+  connect();
+  cv.focus();
+})();
+</script>
+</body>
+</html>

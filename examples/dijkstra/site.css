@@ -1,0 +1,17 @@
+/* Общие стили презентации */
+.lead { fg: #c5c8d6; }
+.muted { fg: #6c7086; }
+.accent { fg: #78dce8; bold: true; }
+.gold { fg: #ffd866; bold: true; }
+.green { fg: #50fa7b; }
+.pink { fg: #ff79c6; }
+.purple { fg: #ab9df2; }
+.panel { border: round; border-fg: #3b4058; padding: 0 1; margin: 0 0 1 0; }
+.hero { border: double; border-fg: #ab9df2; padding: 1 2; margin: 0 0 1 0; }
+.cur { bg: #4a4220; }
+.fin { fg: #50fa7b; }
+.btn2 { fg: #14161f; bg: #ab9df2; bold: true; }
+.btn3 { fg: #14161f; bg: #50fa7b; bold: true; }
+.btn4 { fg: #14161f; bg: #ff79c6; bold: true; }
+.badge { fg: #14161f; bg: #ffd866; bold: true; }
+.next { margin: 1 0 0 0; }

@@ -1,0 +1,18 @@
+[package]
+name = "tml"
+version = "0.1.0"
+edition = "2021"
+description = "TML — Terminal Markup Language: HTML-like markup engine for TUI with animations, block art and an HTML mirror server"
+license-file = "LICENSE"
+
+[dependencies]
+crossterm = "0.29"
+roxmltree = "0.21"
+unicode-width = "0.2"
+
+[[bin]]
+name = "tml"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3

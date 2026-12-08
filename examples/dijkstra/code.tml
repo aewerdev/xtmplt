@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tml title="Код: C++ · Rust · Python">
+  <head>
+    <style src="site.css"/>
+    <key code="right,n" do="send #g next"/>
+    <key code="left,p"  do="send #g prev"/>
+    <key code="space"   do="send #g toggle"/>
+    <key code="1" do="select #lang 0"/>
+    <key code="2" do="select #lang 1"/>
+    <key code="3" do="select #lang 2"/>
+  </head>
+  <include src="_nav.tml"/>
+
+  <body>
+    <h1>λ Реализации на C++, Rust и Python</h1>
+    <p class="lead">Все три программы решают одну задачу для графа из демо. Шагайте алгоритмом
+    (<kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>) — в коде подсвечиваются строки, которые выполняются
+    на текущем шаге. Языки переключаются мышью, клавишами <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> или
+    стрелками, когда вкладки в фокусе.</p>
+
+    <row gap="2" wrap-below="30">
+      <box class="panel" title="Граф" width="46%">
+        <graph id="g" algo="dijkstra" source="A" target="F" height="13" mode="quarter" speed="1.5">
+          <include src="_graph.tml"/>
+        </graph>
+        <include src="_controls.tml"/>
+      </box>
+      <box class="panel" title="Что происходит">
+        <p><span class="badge">&#160;шаг {{g.step}}/{{g.steps}} · {{g.phase}}&#160;</span></p>
+        <p>{{g.msg}}</p>
+        <p><b class="purple">Очередь:</b> {{g.pq}}</p>
+        <p><b class="green">dist:</b> A={{g.dist.A}} B={{g.dist.B}} C={{g.dist.C}} D={{g.dist.D}} E={{g.dist.E}} F={{g.dist.F}} G={{g.dist.G}}</p>
+      </box>
+    </row>
+
+    <tabs id="lang" selected="0">
+      <tab title="C++17">
+        <code lang="cpp" title="dijkstra.cpp" bind="g.phase" marks="init:12-19; pick:20-22; skip:21-23; update:24-28; keep:24-25; done:32"><![CDATA[
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <vector>
+
+using namespace std;
+using Edge = pair<int, long long>;            // (сосед, вес)
+const long long INF = numeric_limits<long long>::max();
+
+vector<long long> dijkstra(const vector<vector<Edge>>& g, int s,
+                           vector<int>& prev) {
+    vector<long long> dist(g.size(), INF);
+    prev.assign(g.size(), -1);
+    // min-куча пар (расстояние, вершина)
+    priority_queue<pair<long long, int>,
+                   vector<pair<long long, int>>,
+                   greater<>> pq;
+    dist[s] = 0;
+    pq.push({0, s});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d > dist[u]) continue;            // устаревшая запись
+        for (auto [v, w] : g[u]) {            // релаксация рёбер u → v
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                prev[v] = u;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+    return dist;
+}
+
+int main() {
+    // A=0 B=1 C=2 D=3 E=4 F=5 G=6
+    vector<vector<Edge>> g(7);
+    auto add = [&](int a, int b, long long w) {
+        g[a].push_back({b, w});
+        g[b].push_back({a, w});
+    };
+    add(0, 1, 4); add(0, 2, 2); add(2, 1, 1); add(1, 3, 5);
+    add(2, 3, 8); add(2, 4, 10); add(3, 4, 2); add(3, 5, 6);
+    add(4, 5, 3); add(1, 6, 7); add(6, 5, 2);
+    vector<int> prev;
+    auto dist = dijkstra(g, 0, prev);
+    for (int v = 0; v < 7; ++v)
+        cout << char('A' + v) << ": " << dist[v] << '\n';
+}
+]]></code>
+        <ul>
+          <li><tt>priority_queue</tt> в C++ — max-куча, поэтому нужен компаратор <tt>greater&lt;&gt;</tt>.</li>
+          <li>Удаления из кучи нет: вместо «decrease-key» кладём новую пару, а устаревшие пропускаем по условию <tt>d &gt; dist[u]</tt>.</li>
+          <li>Структурные привязки <tt>auto [d, u]</tt> требуют C++17.</li>
+        </ul>
+      </tab>
+
+      <tab title="Rust">
+        <code lang="rust" title="dijkstra.rs" bind="g.phase" marks="init:8-14; pick:15; skip:15-18; update:19-24; keep:19-21; done:28"><![CDATA[
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+/// Список смежности: g[u] = [(v, w), ...]
+type Graph = Vec<Vec<(usize, u64)>>;
+
+fn dijkstra(g: &Graph, s: usize) -> (Vec<u64>, Vec<Option<usize>>) {
+    let n = g.len();
+    let mut dist = vec![u64::MAX; n];
+    let mut prev = vec![None; n];
+    // BinaryHeap — max-куча, Reverse превращает её в min-кучу
+    let mut pq = BinaryHeap::new();
+    dist[s] = 0;
+    pq.push(Reverse((0, s)));
+    while let Some(Reverse((d, u))) = pq.pop() {
+        if d > dist[u] {
+            continue; // устаревшая запись
+        }
+        for &(v, w) in &g[u] {
+            let nd = d + w; // релаксация ребра u → v
+            if nd < dist[v] {
+                dist[v] = nd;
+                prev[v] = Some(u);
+                pq.push(Reverse((nd, v)));
+            }
+        }
+    }
+    (dist, prev)
+}
+
+fn main() {
+    let names = ["A", "B", "C", "D", "E", "F", "G"];
+    let edges = [(0, 1, 4), (0, 2, 2), (2, 1, 1), (1, 3, 5), (2, 3, 8), (2, 4, 10),
+                 (3, 4, 2), (3, 5, 6), (4, 5, 3), (1, 6, 7), (6, 5, 2)];
+    let mut g: Graph = vec![vec![]; names.len()];
+    for &(a, b, w) in &edges {
+        g[a].push((b, w));
+        g[b].push((a, w));
+    }
+    let (dist, _prev) = dijkstra(&g, 0);
+    for (name, d) in names.iter().zip(&dist) {
+        println!("{name}: {d}");
+    }
+}
+]]></code>
+        <ul>
+          <li><tt>BinaryHeap</tt> + <tt>Reverse</tt> — идиоматичная min-куча; кортежи сравниваются лексикографически.</li>
+          <li><tt>while let Some(..) = pq.pop()</tt> — цикл до опустошения очереди без отдельной проверки.</li>
+          <li><tt>u64::MAX</tt> играет роль ∞; переполнения нет, потому что из «бесконечных» вершин мы не релаксируем.</li>
+        </ul>
+      </tab>
+
+      <tab title="Python">
+        <code lang="python" title="dijkstra.py" bind="g.phase" marks="init:7-10; pick:11-12; skip:12-14; update:15-19; keep:15-16; done:20"><![CDATA[
+import heapq
+from math import inf
+
+
+def dijkstra(graph, source):
+    """graph: {вершина: [(сосед, вес), ...]}"""
+    dist = {v: inf for v in graph}
+    prev = {v: None for v in graph}
+    dist[source] = 0
+    pq = [(0, source)]                  # куча пар (расстояние, вершина)
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]:
+            continue                    # устаревшая запись
+        for v, w in graph[u]:           # релаксация рёбер u → v
+            if d + w < dist[v]:
+                dist[v] = d + w
+                prev[v] = u
+                heapq.heappush(pq, (dist[v], v))
+    return dist, prev
+
+
+edges = [("A", "B", 4), ("A", "C", 2), ("C", "B", 1), ("B", "D", 5),
+         ("C", "D", 8), ("C", "E", 10), ("D", "E", 2), ("D", "F", 6),
+         ("E", "F", 3), ("B", "G", 7), ("G", "F", 2)]
+graph = {v: [] for v in "ABCDEFG"}
+for a, b, w in edges:
+    graph[a].append((b, w))
+    graph[b].append((a, w))
+
+dist, prev = dijkstra(graph, "A")
+print(dist)  # {'A': 0, 'B': 3, 'C': 2, 'D': 8, 'E': 10, 'F': 12, 'G': 10}
+]]></code>
+        <ul>
+          <li><tt>heapq</tt> работает с обычным списком как с min-кучей.</li>
+          <li><tt>math.inf</tt> корректно сравнивается с целыми числами.</li>
+          <li>Для больших графов удобно хранить <tt>graph</tt> как <tt>defaultdict(list)</tt>.</li>
+        </ul>
+      </tab>
+    </tabs>
+
+    <p align="center" class="next"><button on-click="goto demo.tml">← Демо</button> <button on-click="goto complexity.tml">Сложность →</button></p>
+  </body>
+</tml>

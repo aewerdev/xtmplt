@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Общее боковое меню: подключается на каждой странице через <include src="_nav.tml"/> -->
+<fragment>
+  <sidebar width="30">
+    <art mode="quarter" align="center" palette="a=#78dce8 b=#ab9df2 c=#ffd866">
+      ..aa........bb..
+      .aaaa......bbbb.
+      ..aa..a..a..bb..
+      .....a....a.....
+      ....a..cc..a....
+      .......cc.......
+    </art>
+    <p align="center" fg="#6c7086">АЛГОРИТМ ДЕЙКСТРЫ</p>
+    <link href="index.tml">⌂ Введение</link>
+    <link href="idea.tml">◇ Идея алгоритма</link>
+    <link href="demo.tml">▶ Интерактивная демо</link>
+    <link href="code.tml">λ Код: C++ · Rust · Python</link>
+    <link href="complexity.tml">∑ Сложность и границы</link>
+    <link href="markup.tml">✎ Как сделан этот сайт</link>
+    <space h="1"/>
+    <p fg="#6c7086">Сайт написан на TML и работает одинаково в терминале и в браузере.</p>
+  </sidebar>
+</fragment>

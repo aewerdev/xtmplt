@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tml title="Алгоритм Дейкстры — введение" on-load="play intro; play glow">
+  <head>
+    <style src="site.css"/>
+    <style>
+      .sub { fg: #c5c8d6; align: center; }
+    </style>
+
+    <!-- Заголовок «падает» сверху с отскоком -->
+    <animation id="intro" duration="1.4s" easing="out-bounce">
+      <track target="#title" prop="dy" from="-8" to="0"/>
+    </animation>
+
+    <!-- Подзаголовок печатается как на машинке, потом мерцает цветом -->
+    <animation id="glow" duration="2.2s" delay="0.6s">
+      <track target="#sub" prop="reveal" from="0" to="1" easing="linear"/>
+    </animation>
+    <animation id="pulse" duration="1.6s" loop="infinite" direction="alternate" autoplay="true">
+      <track target="#start" prop="bg" from="#78dce8" to="#ab9df2" easing="in-out-sine"/>
+    </animation>
+
+    <key code="enter,right" do="goto idea.tml"/>
+    <key code="d" do="goto demo.tml"/>
+  </head>
+  <include src="_nav.tml"/>
+
+  <body>
+    <fx kind="plasma" mode="half" height="2" from="#1b1e2b" to="#3a2d5c"/>
+    <space h="1"/>
+    <bigtext id="title" align="center" scale="2" from="#78dce8" to="#ff79c6" shadow="#2a2d40">ДЕЙКСТРА</bigtext>
+    <p id="sub" class="sub" reveal="0">Как найти кратчайшие пути во взвешенном графе — пошагово, с анимацией и кодом</p>
+
+    <row gap="2">
+      <box class="panel" title="О чём эта презентация" width="2fr">
+        <p class="lead">
+          <b>Алгоритм Дейкстры</b> (Эдсгер Дейкстра, 1956) находит кратчайшие расстояния от одной
+          вершины-источника до всех остальных вершин графа с <i>неотрицательными</i> весами рёбер.
+          На нём держатся навигаторы, маршрутизация в сетях (OSPF, IS-IS), игровой ИИ и
+          планирование.
+        </p>
+        <ul bullet="▸">
+          <li><a href="idea.tml">Идея</a>: жадный выбор и «волна» расстояний.</li>
+          <li><a href="demo.tml">Интерактивная демо</a>: шаг за шагом, с очередью и подсветкой псевдокода.</li>
+          <li><a href="code.tml">Код</a> на C++, Rust и Python с синхронной подсветкой строк.</li>
+          <li><a href="complexity.tml">Сложность</a>, отрицательные веса и альтернативы.</li>
+        </ul>
+      </box>
+      <box class="panel" title="Маршрут" width="1fr" align="center">
+        <sprite mode="half" fps="3" align="center" palette="r=#ff6188 w=#ffffff d=#3b4058 g=#50fa7b y=#ffd866">
+          <frame>
+            ....rrr.....
+            ...rrwrr....
+            ...rrrrr....
+            ....rrr.....
+            .....r......
+            dddddddddddd
+            ............
+          </frame>
+          <frame>
+            ....rrr.....
+            ...rrwrr....
+            ...rrrrr....
+            ....rrr.....
+            .....r......
+            ggggdddddddd
+            ............
+          </frame>
+          <frame>
+            ....rrr.....
+            ...rrwrr....
+            ...rrrrr....
+            ....rrr.....
+            .....r......
+            ggggggggdddd
+            ............
+          </frame>
+          <frame>
+            ....rrr.....
+            ...rrwrr....
+            ...rrrrr....
+            ....rrr.....
+            .....r......
+            gggggggggggy
+            ............
+          </frame>
+        </sprite>
+        <p align="center" class="muted">кратчайший путь найден</p>
+      </box>
+    </row>
+
+    <note title="Управление">
+      <p><kbd>Tab</kbd> — переход по ссылкам и кнопкам, <kbd>Enter</kbd> — нажать,
+      <kbd>↑</kbd><kbd>↓</kbd> — прокрутка, <kbd>Backspace</kbd> — назад, мышь тоже работает.
+      Кнопка <b>⇱ Open in HTML</b> в меню открывает ту же страницу в браузере.</p>
+    </note>
+
+    <p align="center">
+      <button id="start" on-click="goto idea.tml">Начать →</button>
+      <button class="btn3" on-click="goto demo.tml">Сразу к демо ▶</button>
+    </p>
+    <space h="1"/>
+    <fx kind="fire" mode="half" height="4"/>
+  </body>
+</tml>
